@@ -1,24 +1,74 @@
 # マイアイテム
 
-服やアクセサリーを写真・サイズ・ブランドなどと一緒に端末内へ記録する Flutter アプリです。Drift / SQLite を使い、オフラインで一覧・検索できます。
-
-## 起動
-
-```sh
-flutter pub get
-dart run build_runner build --delete-conflicting-outputs
-flutter run
-```
-
-初回のコード生成で `lib/data/database.g.dart` が作られます。写真は `image_picker` で撮影またはアルバムから選べます。撮影には実機が必要です。
+服やバッグ、シューズ、アクセサリーなど、持ちものを写真やサイズ、ブランド名と一緒に記録するアプリです。買い物中に手持ちのアイテムを検索して確認できるよう、データは端末内に保存し、オフラインでの利用を想定しています。
 
 ## 主な機能
 
-- アイテムの追加・編集・削除（写真、カテゴリ、ブランド、ショップ、サイズ、メモ）
-- 親カテゴリとサブカテゴリで絞り込み
-- ブランド・ショップ・カテゴリ・メモを横断するキーワード検索
-- SQLite による端末内保存
+- アイテムの登録、編集、削除
+- カメラで撮影、または写真ライブラリから画像を選択
+- カテゴリとサブカテゴリの設定
+- アイテム名、ブランド、ショップ、カテゴリ、サブカテゴリ、メモで検索
+- カテゴリでの絞り込み
+- グリッド表示とリスト表示の切り替え
+- Drift / SQLite による端末内データ保存
 
-## iOS の写真権限
+## 使用技術
 
-`ios/Runner/Info.plist` に `NSCameraUsageDescription` と `NSPhotoLibraryUsageDescription` を追加してください。Android は image_picker の標準構成を使用します。
+| 技術 | 役割 |
+|---|---|
+| Dart | アプリを記述するプログラミング言語 |
+| Flutter | iOS・Android向けの画面とアプリ機能を作るフレームワーク |
+| SQLite | アイテム情報を端末内に保存するデータベース |
+| Drift | DartからSQLiteを型安全に扱うためのライブラリ。テーブル定義やデータ操作に使用 |
+| image_picker | カメラ撮影と写真ライブラリからの画像選択に使用 |
+| path_provider / path | アプリ内のデータ保存場所とSQLiteファイルのパス取得に使用 |
+| sqlite3_flutter_libs | FlutterアプリでSQLiteを利用するためのネイティブライブラリを提供 |
+
+## 開発・確認環境
+
+- 開発環境：Mac
+- 動作確認対象：iPhone実機
+- iOSシミュレータおよびAndroid端末・エミュレータでの動作確認は行いません。
+- Android向けのプロジェクト設定はありますが、現在の開発・確認手順はiPhone実機を対象とします。
+
+## プロジェクト構成
+
+```text
+lib/
+├── main.dart              # アプリの画面と操作
+└── data/
+    ├── database.dart      # Driftのテーブル定義とDB操作
+    └── database.g.dart    # build_runnerで生成されるコード
+ios/                       # iOSアプリの設定
+android/                   # Androidアプリの設定
+```
+
+## セットアップと起動
+
+Flutter SDKとXcodeをインストールしたMacで、プロジェクトのルートディレクトリから実行します。
+
+```sh
+flutter pub get
+dart run build_runner build
+flutter devices
+flutter run -d <iPhoneのデバイスID>
+```
+
+`flutter devices`にiPhoneが表示されない場合は、iPhoneをMacに接続してロックを解除し、「このコンピュータを信頼」を許可してください。初回起動時は、Xcodeの署名設定やiPhoneの開発者モード設定が必要になることがあります。
+
+Driftのコード生成をやり直す場合は、次のコマンドを使います。
+
+```sh
+dart run build_runner build
+```
+
+## iOSの写真・カメラ権限
+
+`ios/Runner/Info.plist`には、写真ライブラリとカメラの利用目的を説明する設定を追加済みです。アプリから写真やカメラを初めて使う際に、iPhone上でアクセス許可を求められます。
+
+## 現在の実装範囲と制限
+
+- カテゴリとサブカテゴリはアプリ内の固定候補から選択します。
+- 一覧のカテゴリ絞り込みは親カテゴリ単位です。サブカテゴリ単位の絞り込みや、利用者が自由に階層カテゴリを作る機能は未実装です。
+- お気に入り機能、クラウド同期、複数端末間のデータ共有は未実装です。
+- iPhone実機でのカメラ、写真選択、保存、検索の動作確認はこれから行います。
