@@ -14,9 +14,21 @@
 
 ## ブランチ
 
-- `main` は動作確認できる状態に保ちます。
-- 機能追加は `feature/短い説明`、不具合修正は `fix/短い説明` のブランチで行います。
-- 個人の小さな変更は `main` で直接作業しても構いません。共同開発ではPull Requestを使います。
+- `main` はリリース可能な状態、`develop` は次回リリースに向けた統合先として扱います。
+- アプリの実装や修正は、`develop` に切り替えて最新化してから、そこを起点に作業ブランチを作ります。`main` や `develop` でアプリコードを直接変更しません。
+- Markdown文書だけの追加・修正は、専用ブランチを作らずローカルの `develop` で行って構いません。文書だけの変更をGitHubへpushする必要もありません。
+- 機能追加は `feature/短い説明`、不具合修正は `fix/短い説明` のブランチ名にします。
+- 作業ブランチを作る基本手順は次のとおりです。
+
+```sh
+git status
+git switch develop
+git pull origin develop
+git switch -c feature/変更内容
+```
+
+- `develop` をGitHubにまだpushしていない場合は、最初に `git push -u origin develop` で公開し、その後は `git pull origin develop` で更新します。
+- 完了した変更はレビュー後に `develop` へ取り込みます。リリース時に確認済みの内容を `main` へ反映します。
 
 ## コミットメッセージ
 
