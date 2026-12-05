@@ -27,7 +27,8 @@ class AppDatabase extends _$AppDatabase {
   @override
   int get schemaVersion => 1;
 
-  Stream<List<Item>> watchAll() => (select(items)..orderBy([(t) => OrderingTerm.desc(t.createdAt)])).watch();
+  Stream<List<Item>> watchAll() =>
+      (select(items)..orderBy([(t) => OrderingTerm.desc(t.createdAt)])).watch();
 
   Future<int> saveItem(ItemsCompanion item, {int? id}) async {
     if (id == null) return into(items).insert(item);
@@ -35,11 +36,15 @@ class AppDatabase extends _$AppDatabase {
     return id;
   }
 
-  Future<void> deleteItem(int id) => (delete(items)..where((t) => t.id.equals(id))).go();
+  Future<Item?> getItem(int id) =>
+      (select(items)..where((t) => t.id.equals(id))).getSingleOrNull();
+
+  Future<void> deleteItem(int id) =>
+      (delete(items)..where((t) => t.id.equals(id))).go();
 }
 
 LazyDatabase _openConnection() => LazyDatabase(() async {
-  final dir = await getApplicationDocumentsDirectory();
-  final file = File(p.join(dir.path, 'my_items.sqlite'));
-  return NativeDatabase.createInBackground(file);
-});
+      final dir = await getApplicationDocumentsDirectory();
+      final file = File(p.join(dir.path, 'my_items.sqlite'));
+      return NativeDatabase.createInBackground(file);
+    });
