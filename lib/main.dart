@@ -380,13 +380,33 @@ class _ItemRow extends StatelessWidget {
           icon: const Icon(Icons.delete_outline_rounded, color: muted)));
 }
 
-Widget _photo(String? path) => path != null && File(path).existsSync()
-    ? Image.file(File(path), fit: BoxFit.cover)
-    : Container(
-        color: const Color(0xFFE9EDE7),
-        child: const Center(
-            child: Icon(Icons.checkroom_outlined,
-                size: 38, color: Color(0xFF9AAA98))));
+final _photoStorage = PhotoStorage();
+
+Widget _missingPhoto() => Container(
+      color: const Color(0xFFE9EDE7),
+      child: const Center(
+          child: Icon(Icons.checkroom_outlined,
+              size: 38, color: Color(0xFF9AAA98))),
+    );
+
+Widget _photo(String? path) {
+  if (path == null) return _missingPhoto();
+
+  return FutureBuilder<File?>(
+    future: _photoStorage.resolve(path),
+    builder: (context, snapshot) {
+      final file = snapshot.data;
+      if (snapshot.connectionState != ConnectionState.done || file == null) {
+        return _missingPhoto();
+      }
+      return Image.file(
+        file,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => _missingPhoto(),
+      );
+    },
+  );
+}
 
 class ItemForm extends StatefulWidget {
   const ItemForm({super.key, required this.db, this.item});
@@ -507,7 +527,7 @@ class _ItemFormState extends State<ItemForm> {
                                         style: TextStyle(
                                             color: muted, fontSize: 11))
                                   ])
-                            : Image.file(File(imagePath!), fit: BoxFit.cover))),
+                            : _photo(imagePath))),
                 const SizedBox(height: 17),
                 _field('アイテム名 *', name, hint: '例：リネンジャケット', required: true),
                 Row(children: [
