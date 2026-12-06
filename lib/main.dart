@@ -15,7 +15,19 @@ const canvas = Color(0xFFF7F7F3);
 const green = Color(0xFF42634A);
 
 class MyItemsApp extends StatelessWidget {
-  const MyItemsApp({super.key});
+  const MyItemsApp({
+    super.key,
+    this.database,
+    this.photoStorage,
+    this.pickImage,
+    this.selectImageSource,
+  });
+
+  final AppDatabase? database;
+  final PhotoStorage? photoStorage;
+  final Future<String?> Function(ImageSource source)? pickImage;
+  final Future<ImageSource?> Function()? selectImageSource;
+
   @override
   Widget build(BuildContext context) => MaterialApp(
         title: 'マイアイテム',
@@ -28,19 +40,36 @@ class MyItemsApp extends StatelessWidget {
             fontFamily: 'Arial',
             appBarTheme: const AppBarTheme(
                 backgroundColor: canvas, foregroundColor: ink, elevation: 0)),
-        home: const InventoryScreen(),
+        home: InventoryScreen(
+          database: database,
+          photoStorage: photoStorage,
+          pickImage: pickImage,
+          selectImageSource: selectImageSource,
+        ),
       );
 }
 
 class InventoryScreen extends StatefulWidget {
-  const InventoryScreen({super.key});
+  const InventoryScreen({
+    super.key,
+    this.database,
+    this.photoStorage,
+    this.pickImage,
+    this.selectImageSource,
+  });
+
+  final AppDatabase? database;
+  final PhotoStorage? photoStorage;
+  final Future<String?> Function(ImageSource source)? pickImage;
+  final Future<ImageSource?> Function()? selectImageSource;
+
   @override
   State<InventoryScreen> createState() => _InventoryScreenState();
 }
 
 class _InventoryScreenState extends State<InventoryScreen> {
-  final db = AppDatabase();
-  final photoStorage = PhotoStorage();
+  late final db = widget.database ?? AppDatabase();
+  late final photoStorage = widget.photoStorage ?? PhotoStorage();
   final search = TextEditingController();
   String category = 'すべて';
   bool grid = true;
@@ -202,6 +231,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                                       itemCount: shown.length,
                                       itemBuilder: (context, i) => _ItemCard(
                                           item: shown[i],
+                                          photoStorage: photoStorage,
                                           onTap: () => _add(item: shown[i]),
                                           onDelete: () =>
                                               _deleteItem(shown[i].id)))
@@ -213,6 +243,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                                           const SizedBox(height: 10),
                                       itemBuilder: (context, i) => _ItemRow(
                                           item: shown[i],
+                                          photoStorage: photoStorage,
                                           onTap: () => _add(item: shown[i]),
                                           onDelete: () =>
                                               _deleteItem(shown[i].id))))
@@ -234,7 +265,12 @@ class _InventoryScreenState extends State<InventoryScreen> {
         isScrollControlled: true,
         backgroundColor: canvas,
         useSafeArea: true,
-        builder: (_) => ItemForm(db: db, item: item));
+        builder: (_) => ItemForm(
+            db: db,
+            item: item,
+            photoStorage: photoStorage,
+            pickImage: widget.pickImage,
+            selectImageSource: widget.selectImageSource));
   }
 
   Future<void> _deleteItem(int id) async {
@@ -284,8 +320,12 @@ class _EmptyState extends StatelessWidget {
 
 class _ItemCard extends StatelessWidget {
   const _ItemCard(
-      {required this.item, required this.onTap, required this.onDelete});
+      {required this.item,
+      required this.photoStorage,
+      required this.onTap,
+      required this.onDelete});
   final Item item;
+  final PhotoStorage photoStorage;
   final VoidCallback onTap;
   final VoidCallback onDelete;
   @override
@@ -299,7 +339,7 @@ class _ItemCard extends StatelessWidget {
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(
                 child: Stack(fit: StackFit.expand, children: [
-              _photo(item.imagePath),
+              _photo(item.imagePath, photoStorage: photoStorage),
               Positioned(
                   left: 10,
                   top: 10,
@@ -355,8 +395,12 @@ class _ItemCard extends StatelessWidget {
 
 class _ItemRow extends StatelessWidget {
   const _ItemRow(
-      {required this.item, required this.onTap, required this.onDelete});
+      {required this.item,
+      required this.photoStorage,
+      required this.onTap,
+      required this.onDelete});
   final Item item;
+  final PhotoStorage photoStorage;
   final VoidCallback onTap;
   final VoidCallback onDelete;
   @override
@@ -366,8 +410,10 @@ class _ItemRow extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       leading: ClipRRect(
           borderRadius: BorderRadius.circular(10),
-          child:
-              SizedBox(width: 52, height: 56, child: _photo(item.imagePath))),
+          child: SizedBox(
+              width: 52,
+              height: 56,
+              child: _photo(item.imagePath, photoStorage: photoStorage))),
       title:
           Text(item.name, style: const TextStyle(fontWeight: FontWeight.w700)),
       subtitle: Text(
@@ -389,11 +435,11 @@ Widget _missingPhoto() => Container(
               size: 38, color: Color(0xFF9AAA98))),
     );
 
-Widget _photo(String? path) {
+Widget _photo(String? path, {PhotoStorage? photoStorage}) {
   if (path == null) return _missingPhoto();
 
   return FutureBuilder<File?>(
-    future: _photoStorage.resolve(path),
+    future: (photoStorage ?? _photoStorage).resolve(path),
     builder: (context, snapshot) {
       final file = snapshot.data;
       if (snapshot.connectionState != ConnectionState.done || file == null) {
@@ -409,9 +455,19 @@ Widget _photo(String? path) {
 }
 
 class ItemForm extends StatefulWidget {
-  const ItemForm({super.key, required this.db, this.item});
+  const ItemForm({
+    super.key,
+    required this.db,
+    this.item,
+    this.photoStorage,
+    this.pickImage,
+    this.selectImageSource,
+  });
   final AppDatabase db;
   final Item? item;
+  final PhotoStorage? photoStorage;
+  final Future<String?> Function(ImageSource source)? pickImage;
+  final Future<ImageSource?> Function()? selectImageSource;
   @override
   State<ItemForm> createState() => _ItemFormState();
 }
@@ -419,7 +475,7 @@ class ItemForm extends StatefulWidget {
 class _ItemFormState extends State<ItemForm> {
   final form = GlobalKey<FormState>();
   final picker = ImagePicker();
-  final photoStorage = PhotoStorage();
+  late final photoStorage = widget.photoStorage ?? PhotoStorage();
   late final name = TextEditingController(text: widget.item?.name ?? '');
   late final brand = TextEditingController(text: widget.item?.brand ?? '');
   late final shop = TextEditingController(text: widget.item?.shop ?? '');
@@ -444,9 +500,39 @@ class _ItemFormState extends State<ItemForm> {
   }
 
   Future<void> pick(ImageSource source) async {
-    final x = await picker.pickImage(
-        source: source, imageQuality: 85, maxWidth: 1400);
-    if (x != null) setState(() => imagePath = x.path);
+    final selectedPath = widget.pickImage != null
+        ? await widget.pickImage!(source)
+        : (await picker.pickImage(
+                source: source, imageQuality: 85, maxWidth: 1400))
+            ?.path;
+    if (selectedPath != null) setState(() => imagePath = selectedPath);
+  }
+
+  Future<void> choosePhoto() async {
+    if (widget.selectImageSource case final selectSource?) {
+      final source = await selectSource();
+      if (source != null) await pick(source);
+      return;
+    }
+    await showModalBottomSheet(
+        context: context,
+        builder: (_) => SafeArea(
+                child: Wrap(children: [
+              ListTile(
+                  leading: const Icon(Icons.camera_alt_outlined),
+                  title: const Text('カメラで撮影'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    pick(ImageSource.camera);
+                  }),
+              ListTile(
+                  leading: const Icon(Icons.photo_library_outlined),
+                  title: const Text('アルバムから選択'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    pick(ImageSource.gallery);
+                  })
+            ])));
   }
 
   @override
@@ -483,27 +569,7 @@ class _ItemFormState extends State<ItemForm> {
                 ]),
                 const SizedBox(height: 14),
                 GestureDetector(
-                    onTap: () => showModalBottomSheet(
-                        context: context,
-                        builder: (_) => SafeArea(
-                                child: Wrap(children: [
-                              ListTile(
-                                  leading:
-                                      const Icon(Icons.camera_alt_outlined),
-                                  title: const Text('カメラで撮影'),
-                                  onTap: () {
-                                    Navigator.pop(context);
-                                    pick(ImageSource.camera);
-                                  }),
-                              ListTile(
-                                  leading:
-                                      const Icon(Icons.photo_library_outlined),
-                                  title: const Text('アルバムから選択'),
-                                  onTap: () {
-                                    Navigator.pop(context);
-                                    pick(ImageSource.gallery);
-                                  })
-                            ]))),
+                    onTap: choosePhoto,
                     child: Container(
                         height: 170,
                         width: double.infinity,
@@ -527,7 +593,7 @@ class _ItemFormState extends State<ItemForm> {
                                         style: TextStyle(
                                             color: muted, fontSize: 11))
                                   ])
-                            : _photo(imagePath))),
+                            : _photo(imagePath, photoStorage: photoStorage))),
                 const SizedBox(height: 17),
                 _field('アイテム名 *', name, hint: '例：リネンジャケット', required: true),
                 Row(children: [

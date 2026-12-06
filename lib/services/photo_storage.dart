@@ -9,7 +9,15 @@ class PhotoStorage {
   static const _directoryName = 'item_photos';
   static final _random = Random.secure();
 
+  PhotoStorage({Directory? documentsDirectory})
+      : _testDocumentsDirectory = documentsDirectory;
+
+  final Directory? _testDocumentsDirectory;
+
   Future<List<Directory>> _managedDirectories() async {
+    if (_testDocumentsDirectory case final directory?) {
+      return [Directory(p.join(directory.path, _directoryName))];
+    }
     final documents = await getApplicationDocumentsDirectory();
     final support = await getApplicationSupportDirectory();
     return [
@@ -19,7 +27,8 @@ class PhotoStorage {
   }
 
   Future<Directory> _documentsPhotoDirectory() async {
-    final documents = await getApplicationDocumentsDirectory();
+    final documents =
+        _testDocumentsDirectory ?? await getApplicationDocumentsDirectory();
     final directory = Directory(p.join(documents.path, _directoryName));
     await directory.create(recursive: true);
     return directory;
